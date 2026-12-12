@@ -44,7 +44,6 @@ function load() {
 let state = load();
 let hasExpedition=Boolean(state);
 state ??= newGameState();
-DiveModels.load();
 const value = key => Upgrades[key].values[state.levels[key]];
 const cargoTotal = column => state.cargo.reduce((total,n,i) => total+n*Goods[i][column],0);
 function save() {
@@ -61,9 +60,9 @@ const keys = new Set(), velocity = {x:0,y:0,z:0};
 const camera = {x:0,y:2.22,z:2.8,yaw:0,pitch:-.16};
 const preview = {x:2.4,y:-3.6,z:-9,yaw:-.42,pitch:-.18};
 let world = World.make(state.site), introWorld = World.make(0), bubbles = [];
-let render;
+let render, textureReady;
 try {
-  render = World.renderer(canvas);
+  ({render,textureReady} = World.renderer(canvas));
 } catch (error) {
   get("start").disabled = true;
   get("resumeGame").disabled = true;
@@ -99,6 +98,22 @@ function applyTaken() {
 }
 applyTaken();
 
+async function preloadAudio(onLoaded) {
+  if (!window.AudioContext || !window.OfflineAudioContext) return;
+  const decoder=new OfflineAudioContext(1,1,44100);
+  await Promise.all(Object.values(audioClips).map(async clip=>{
+    try {
+      const response=await fetch("audio/"+clip.file);
+      if (!response.ok) throw Error("HTTP "+response.status);
+      clip.buffer=await decoder.decodeAudioData(await response.arrayBuffer());
+    } catch (error) {
+      console.warn("Could not load "+clip.file,error);
+    } finally {
+      onLoaded();
+    }
+  }));
+}
+
 function startAudio() {
   if (audio) { audio.resume().catch(() => {}); return; }
   if (!window.AudioContext) return;
@@ -107,21 +122,15 @@ function startAudio() {
   audioOutput.gain.value=state.muted ? 0 : 1;
   audioOutput.connect(audio.destination);
   for (const clip of Object.values(audioClips)) {
-    fetch("audio/"+clip.file).then(response=>{
-      if (!response.ok) throw Error("HTTP "+response.status);
-      return response.arrayBuffer();
-    }).then(data=>audio.decodeAudioData(data)).then(buffer=>{
-      clip.buffer=buffer;
-      if (!clip.loop) return;
-      clip.gain=audio.createGain();
-      clip.gain.gain.value=0;
-      clip.gain.connect(audioOutput);
-      const source=audio.createBufferSource();
-      source.buffer=buffer;
-      source.loop=true;
-      source.connect(clip.gain);
-      source.start();
-    }).catch(error=>console.warn("Could not load "+clip.file,error));
+    if (!clip.loop || !clip.buffer) continue;
+    clip.gain=audio.createGain();
+    clip.gain.gain.value=0;
+    clip.gain.connect(audioOutput);
+    const source=audio.createBufferSource();
+    source.buffer=clip.buffer;
+    source.loop=true;
+    source.connect(clip.gain);
+    source.start();
   }
 }
 
@@ -937,4 +946,24 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-if (render) requestAnimationFrame(frame);
+async function initialize() {
+  if (render) {
+    const total=DiveModels.count+Object.keys(audioClips).length+1;
+    let loaded=0;
+    function advance() {
+      const percent=Math.floor(++loaded*100/total);
+      get("loadProgress").value=percent;
+      get("loadPercent").textContent=percent+"%";
+    }
+    await Promise.all([
+      DiveModels.load(advance),
+      textureReady.then(advance),
+      preloadAudio(advance).catch(error=>console.warn("Audio unavailable",error))
+    ]);
+    const now=await new Promise(requestAnimationFrame);
+    frame(now);
+  }
+  get("loading").hidden=true;
+  overlay.hidden=false;
+}
+initialize();

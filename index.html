@@ -10,6 +10,11 @@
 <script defer src="game.js"></script>
 </head>
 <body>
+<div id="loading" role="status">
+  <div class="wordmark"><b>◈</b> BELOW THE BREAK</div>
+  <progress id="loadProgress" aria-label="Loading game" value="0" max="100"></progress>
+  <div>LOADING <span id="loadPercent">0%</span></div>
+</div>
 <canvas id="view" aria-label="First-person diving view"></canvas>
 <div id="shade"></div>
 <div id="damageFlash" aria-hidden="true"></div>
@@ -29,7 +34,7 @@
   </div>
   <div id="keys"><kbd>TAB</kbd> Cargo <kbd>ESC</kbd> Pause</div>
 </div>
-<div class="overlay" id="overlay">
+<div class="overlay" id="overlay" hidden>
   <section id="intro" class="intro">
     <div class="kicker"><span></span> SALVAGE OPERATIONS</div>
     <h1>Below<br>the Break<span>.</span></h1>

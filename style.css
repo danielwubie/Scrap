@@ -41,3 +41,15 @@
 .model-credits a { color: var(--mint); }
 #crashBlackout { position: fixed; inset: 0; z-index: 10; background: #000; }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#loading {
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:20px;
+  background:radial-gradient(ellipse at top,#10515b,#021a22 80%);
+}
+#loading progress { width:min(320px,80vw); height:7px; accent-color:var(--mint) }
+#loading div:last-child { font:12px Consolas,monospace; letter-spacing:.16em; color:var(--mint) }

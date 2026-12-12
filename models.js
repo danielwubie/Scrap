@@ -169,7 +169,7 @@ const DiveModels = (() => {
   }
 
   const models={};
-  async function load() {
+  async function load(onLoaded) {
     if (location.protocol==="file:") return;
     await Promise.allSettled(Object.entries(specs).map(async ([key,spec]) => {
       try {
@@ -180,8 +180,10 @@ const DiveModels = (() => {
         models[key]=model;
       } catch (error) {
         console.warn("Could not load "+spec[0],error);
+      } finally {
+        onLoaded?.();
       }
     }));
   }
-  return {models,load};
+  return {models,load,count:Object.keys(specs).length};
 })();

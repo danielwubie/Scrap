@@ -360,7 +360,8 @@ const World = (() => {
     gl.useProgram(scene.result);
     gl.uniform1i(gl.getUniformLocation(scene.result,"oceanTexture"),0);
     const oceanImage=new Image();
-    oceanImage.onload=() => {
+    oceanImage.src="asset/ocean-low-poly.png";
+    const textureReady=oceanImage.decode().then(() => {
       // WebGL 1 requires power-of-two textures for mipmaps and wrapping.
       const tile=document.createElement("canvas");
       tile.width=tile.height=1024;
@@ -368,8 +369,7 @@ const World = (() => {
       gl.bindTexture(gl.TEXTURE_2D,oceanTexture);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tile);
       gl.generateMipmap(gl.TEXTURE_2D);
-    };
-    oceanImage.src="asset/ocean-low-poly.png";
+    }).catch(error=>console.warn("Could not load ocean texture",error));
     const attributes = ["point","tint","kind"].map(key => gl.getAttribLocation(scene.result,key));
     const corner = gl.getAttribLocation(sky.result,"corner");
     const skyBuffer=gl.createBuffer(), terrain=gl.createBuffer(), ocean=gl.createBuffer(), moving=gl.createBuffer();
@@ -406,7 +406,7 @@ const World = (() => {
       return true;
     }
     let loaded;
-    return function render(world, camera, time, lamp, particles = [], gear={}) {
+    function render(world, camera, time, lamp, particles = [], gear={}) {
       const ratio = Math.min(devicePixelRatio || 1, 1.6);
       const w = Math.max(1,Math.round(canvas.clientWidth*ratio)), h = Math.max(1,Math.round(canvas.clientHeight*ratio));
       if (canvas.width !== w || canvas.height !== h) { canvas.width=w; canvas.height=h; }
@@ -590,7 +590,8 @@ const World = (() => {
           draw(moving,heldMesh.data.length/7);
         }
       }
-    };
+    }
+    return {render,textureReady};
   }
 
   return {make,floorAt,renderer,direction,cap};
