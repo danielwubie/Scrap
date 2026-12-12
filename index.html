@@ -1,0 +1,47 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Below the Break | Salvage Diving</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="models.js"></script>
+<script defer src="world.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<canvas id="view" aria-label="First-person diving view"></canvas>
+<div id="shade"></div>
+<div id="damageFlash" aria-hidden="true"></div>
+<div id="crashBlackout" hidden aria-hidden="true"></div>
+<div class="hud" id="hud" hidden>
+  <header><div class="wordmark"><b>◈</b> BELOW THE BREAK</div><div id="siteLabel"></div></header>
+  <div class="balances"><span>CREDITS <strong id="money"></strong></span><span>CARGO <strong id="capacity"></strong></span></div>
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="prompt"></div>
+  <div id="toast" role="status"></div>
+  <div id="objective"></div>
+  <div id="danger" role="status" hidden>SHARK PURSUIT</div>
+  <div class="instruments">
+    <div class="health"><div><span>HEALTH</span><strong id="healthText">100%</strong></div><meter id="healthBar" aria-label="Player health" min="0" max="100" value="100"></meter></div>
+    <div class="oxygen"><div><span>OXYGEN</span><strong id="oxygenText"></strong></div><div class="track"><div id="oxygenFill"></div></div></div>
+    <div class="depth"><span>DEPTH</span><strong id="depth"></strong></div>
+  </div>
+  <div id="keys"><kbd>TAB</kbd> Cargo <kbd>ESC</kbd> Pause</div>
+</div>
+<div class="overlay" id="overlay">
+  <section id="intro" class="intro">
+    <div class="kicker"><span></span> SALVAGE OPERATIONS</div>
+    <h1>Below<br>the Break<span>.</span></h1>
+    <p>Your plane goes down near a salvage station. Dive for scrap, sell what you recover, and earn $5,000 for a boat home.</p>
+    <div class="intro-actions">
+      <button id="resumeGame" class="primary" hidden>Resume</button>
+      <button id="start" class="primary">Start New Game</button>
+    </div>
+    <div class="intro-controls"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>E</kbd> Interact</span></div>
+  </section>
+  <div class="intro-site" id="introSite"><span>01 / 04</span><strong>Breakwater Shoal</strong><span>COASTAL SALVAGE</span></div>
+  <section class="panel" id="panel" hidden aria-label="Expedition menu"></section>
+</div>
+</body>
+</html>
