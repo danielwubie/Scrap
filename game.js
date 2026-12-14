@@ -245,13 +245,14 @@ canvas.addEventListener("pointermove",event=>{
   camera.yaw+=x*.005;
   camera.pitch=World.cap(camera.pitch-y*.005,-1.48,1.48);
 });
-for (const button of document.querySelectorAll('[data-code="Space"],[data-code="dive"]')) {
+for (const button of document.querySelectorAll('[data-code="Space"],[data-code="dive"],[data-code="attack"]')) {
   button.addEventListener("pointerdown",event=>{
     if (mode!=="play") return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
     heldButtons.set(event.pointerId,button);
     button.classList.add("held");
+    if (button.dataset.code==="attack") useWeapon();
   });
 }
 function isHeld(code) {
@@ -261,8 +262,12 @@ function isHeld(code) {
 get("touchControls").addEventListener("click",event=>{
   const code=event.target.dataset.code;
   if (mode!=="play" || !code) return;
-  if (code==="attack") useWeapon();
-  else handleAction(code);
+  if (code==="attack") {
+    // Pointer presses already fired. Keep keyboard and assistive clicks working.
+    if (event.detail===0) useWeapon();
+    return;
+  }
+  handleAction(code);
 });
 window.addEventListener("lostpointercapture",event=>{
   if (event.pointerId===lookId) lookId=undefined;
@@ -838,6 +843,7 @@ function updateShark(dt,time) {
 }
 
 function update(dt,time) {
+  if (isHeld("attack") && state.equippedWeapon && time>=nextThrust) useWeapon();
   for (const item of world.loot) {
     if (time>=item.respawnAt && !world.respawnLoot(item,value("suit"))) item.respawnAt=time+1;
   }
