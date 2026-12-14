@@ -53,3 +53,44 @@
 }
 #loading progress { width:min(320px,80vw); height:7px; accent-color:var(--mint) }
 #loading div:last-child { font:12px Consolas,monospace; letter-spacing:.16em; color:var(--mint) }
+#touchControls {display:none}
+@media (pointer:coarse), (any-pointer:coarse) and (max-width:1024px) {
+  body {user-select:none;-webkit-user-select:none}
+  #view,#touchControls {touch-action:none}
+  #keys,.intro-site,.hud header {display:none}
+  .overlay {padding:4vmin 7vmax;overflow:auto}
+  .intro {margin:auto 0}
+  h1 {font-size:17vmin;margin:3vmin 0}
+  .intro p {font-size:13px;line-height:1.35;margin-bottom:3vmin}
+  .intro-controls {margin-top:3vmin}
+  .panel {max-height:100%;padding:14px}
+  .shop-panel .panel-head {flex-wrap:wrap}
+  .balances {left:3vmax;top:12px;right:auto;gap:12px}
+  .balances strong,.instruments strong {font-size:14px}
+  .instruments {left:50%;transform:translateX(-50%);bottom:10px;gap:10px}
+  .health,.oxygen {width:16vmax}
+  .instruments span {font-size:9px;letter-spacing:0}
+  #objective {bottom:52px;left:25%;width:50%;font-size:10px;text-align:center;line-height:1.2}
+  #danger {top:54px;right:12px}
+  #toast {top:54px;bottom:auto;font-size:12px;padding:5px}
+  #prompt {font-size:12px;top:54%;max-width:50%}
+  #touchControls {display:block}
+  #stick,.utilities,.actions {position:absolute;pointer-events:auto;touch-action:none}
+  #stick,#stick div,#touchControls button {
+    background:#04263199;border:1px solid #c6ffeb88;border-radius:50%;color:white
+  }
+  #stick {left:5vmax;bottom:8vmin;width:min(34vmin,18vmax,150px);aspect-ratio:1;display:grid;place-items:center}
+  #stick div {width:42%;aspect-ratio:1;background:#a6f3cdaa;pointer-events:none}
+  .utilities {top:6px;right:2vmax;display:flex;gap:5px}
+  #touchControls button {font-size:12px;font-weight:600;padding:0;touch-action:none}
+  #touchControls button:active {background:#317068}
+  #touchControls .utilities button {border-radius:10px;width:52px;height:42px}
+  .actions {bottom:6vmin;right:3vmax;display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+  .actions button {width:clamp(46px,min(9vmax,17vmin),66px);aspect-ratio:1}
+  #touchControls #interactButton {grid-column:span 2;width:100%;height:44px;aspect-ratio:auto;border-radius:22px;background:#a6f3cdcc;color:#042631}
+  #touchControls .held,#touchControls #interactButton:active {background:var(--mint);color:#042631}
+  #touchControls #interactButton:disabled {opacity:.65}
+  @media (orientation:portrait) {
+    body {position:fixed;top:0;left:100%;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+  }
+}

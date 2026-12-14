@@ -189,7 +189,97 @@ function resetAtStation(faceDealer=false) {
   bubbles=[];
 }
 
+const touchLayout=matchMedia("(pointer:coarse), (any-pointer:coarse) and (max-width:1024px)");
+const stick=get("stick");
+const analog={x:0,y:0};
+let stickId, lookId, lastLook;
+const heldButtons=new Map();
+const interactButton=get("interactButton");
+if (touchLayout.matches) {
+  document.querySelector(".intro-controls").textContent="Joystick to move ? Swipe to look ? Tap Use to interact";
+}
+
+function localDelta(x,y) {
+  return getComputedStyle(document.body).transform==="none" ? [x,y] : [y,-x];
+}
+
+function moveStick(event) {
+  const rect=stick.getBoundingClientRect();
+  const [x,y]=localDelta(event.clientX-rect.left-rect.width/2,event.clientY-rect.top-rect.height/2);
+  const distance=Math.hypot(x,y), radius=rect.width*.38;
+  const amount=World.cap((distance/radius-.08)/.92,0,1);
+  analog.x=x*amount/(distance||1);
+  analog.y=y*amount/(distance||1);
+  stick.firstElementChild.style.transform="translate("+analog.x*radius+"px,"+analog.y*radius+"px)";
+}
+
+function resetTouch() {
+  stickId=lookId=undefined;
+  for (const button of heldButtons.values()) button.classList.remove("held");
+  heldButtons.clear();
+  analog.x=analog.y=0;
+  stick.firstElementChild.style.transform="";
+}
+window.addEventListener("resize",resetTouch);
+stick.addEventListener("pointerdown",event=>{
+  if (mode!=="play" || stickId!==undefined) return;
+  stickId=event.pointerId;
+  stick.setPointerCapture(stickId);
+  moveStick(event);
+});
+stick.addEventListener("pointermove",event=>{
+  if (event.pointerId===stickId) moveStick(event);
+});
+canvas.addEventListener("pointerdown",event=>{
+  if (mode!=="play" || event.pointerType!=="touch") return;
+  event.preventDefault();
+  if (lookId!==undefined) return;
+  lookId=event.pointerId;
+  canvas.setPointerCapture(lookId);
+  lastLook=event;
+});
+canvas.addEventListener("pointermove",event=>{
+  if (event.pointerId!==lookId || mode!=="play") return;
+  const [x,y]=localDelta(event.clientX-lastLook.clientX,event.clientY-lastLook.clientY);
+  lastLook=event;
+  camera.yaw+=x*.005;
+  camera.pitch=World.cap(camera.pitch-y*.005,-1.48,1.48);
+});
+for (const button of document.querySelectorAll('[data-code="Space"],[data-code="dive"]')) {
+  button.addEventListener("pointerdown",event=>{
+    if (mode!=="play") return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    heldButtons.set(event.pointerId,button);
+    button.classList.add("held");
+  });
+}
+function isHeld(code) {
+  for (const button of heldButtons.values()) if (button.dataset.code===code) return true;
+  return false;
+}
+get("touchControls").addEventListener("click",event=>{
+  const code=event.target.dataset.code;
+  if (mode!=="play" || !code) return;
+  if (code==="attack") useWeapon();
+  else handleAction(code);
+});
+window.addEventListener("lostpointercapture",event=>{
+  if (event.pointerId===lookId) lookId=undefined;
+  const button=heldButtons.get(event.pointerId);
+  if (button) {
+    heldButtons.delete(event.pointerId);
+    if (!isHeld(button.dataset.code)) button.classList.remove("held");
+  }
+  if (event.pointerId===stickId) {
+    stickId=undefined;
+    analog.x=analog.y=0;
+    stick.firstElementChild.style.transform="";
+  }
+});
+
 function capture() {
+  if (touchLayout.matches) return;
   lockTime=performance.now()+280;
   if (!canvas.requestPointerLock) return;
   try { canvas.requestPointerLock()?.catch(() => {}); } catch {}
@@ -216,6 +306,7 @@ function open(kind, tab="dealer") {
   menuTab=tab;
   notice="";
   keys.clear();
+  resetTouch();
   dragging=false;
   if (document.pointerLockElement === canvas) document.exitPointerLock();
   overlay.hidden=false;
@@ -240,7 +331,7 @@ function showPanel() {
   let title="", content="", kicker="DIVE STATION";
   if (mode==="briefing") {
     title="Scrap dealer";
-    content=`<p>Glad you made it. There’s a shark out there, so be careful when you dive. If it lunges, press <kbd>Z</kbd> just before it bites to dodge.</p>
+    content=`<p>Glad you made it. There’s a shark out there, so be careful when you dive. If it lunges, press ${touchLayout.matches?"Dodge":"<kbd>Z</kbd>"} just before it bites to dodge.</p>
       <p>Bring me what you salvage. Once you’ve earned ${dollars(boatKeyPrice)}, you can buy the Boat Key and head home.</p>
       <div class="panel-footer"><button class="primary" data-action="close">Start diving</button></div>`;
   } else if (mode==="death") {
@@ -280,12 +371,12 @@ function showPanel() {
   } else if (mode==="pause") {
     title="Dive paused"; kicker=Sites[state.site].name.toUpperCase();
     content=`<div class="controls">
-      <span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span>
+      ${touchLayout.matches ? "<span>Move with the stick. Push fully for speed.</span><span>Swipe to look.</span><span>Hold Dive to descend or Up to surface.</span><span>Tap Collect, Climb or Use when in range.</span>" : `<span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span>
       <span><kbd>SPACE</kbd> Swim up</span><span>Look down and move to dive</span>
       <span><kbd>SHIFT</kbd> Swim faster</span><span><kbd>E</kbd> Interact</span>
       <span><kbd>TAB</kbd> Cargo</span><span><kbd>Q</kbd> Scan with upgrade</span>
       <span><kbd>F</kbd> Toggle dive light</span><span><kbd>ESC</kbd> Pause</span>
-      <span><kbd>LMB</kbd> Use equipped weapon</span><span><kbd>Z</kbd> Dodge a shark bite</span>
+      <span><kbd>LMB</kbd> Use equipped weapon</span><span><kbd>Z</kbd> Dodge a shark bite</span>`}
       </div><div class="panel-footer"><button class="secondary" data-action="main-menu">Main Menu</button><button class="secondary" data-action="mute">${state.muted?"Enable":"Mute"} audio</button><button class="secondary" data-action="restart">Restart dive</button></div>`;
   } else if (mode==="inventory") {
     title="Salvage harness"; kicker="CARGO";
@@ -569,25 +660,28 @@ window.addEventListener("keydown",event => {
   event.preventDefault();
   keys.add(event.code);
   if (event.repeat) return;
-  if (event.code==="Escape") { if (mode==="play") open("pause"); else resume(); return; }
-  if (event.code==="Tab") {
+  handleAction(event.code);
+});
+function handleAction(code) {
+  if (code==="Escape") { if (mode==="play") open("pause"); else resume(); return; }
+  if (code==="Tab") {
     if (mode==="play") open("inventory");
     else if (mode==="inventory") resume();
     return;
   }
   if (mode!=="play") return;
-  if (event.code==="KeyE") interact();
-  if (event.code==="KeyQ") scan();
-  if (event.code==="KeyZ" && camera.y<-.15) {
+  if (code==="KeyE") interact();
+  if (code==="KeyQ") scan();
+  if (code==="KeyZ" && camera.y<-.15) {
     const time=performance.now()/1000;
     if (time-dodgeAt>=1) dodgeAt=time;
   }
-  if (event.code==="KeyF") {
+  if (code==="KeyF") {
     if (!value("light")) { notify("Fit a dive light at the station"); return; }
     lampOn=!lampOn;
     notify(lampOn?"Dive light on":"Dive light off");
   }
-});
+}
 window.addEventListener("keyup",event => keys.delete(event.code));
 window.addEventListener("blur",() => { keys.clear(); if (mode==="play") open("pause"); });
 document.addEventListener("pointerlockchange",() => {
@@ -748,21 +842,22 @@ function update(dt,time) {
     if (time>=item.respawnAt && !world.respawnLoot(item,value("suit"))) item.respawnAt=time+1;
   }
   const wet=camera.y<-.12, deck=onDeck() && camera.y>.55;
-  const side=Number(keys.has("KeyD"))-Number(keys.has("KeyA"));
-  const forward=Number(keys.has("KeyW"))-Number(keys.has("KeyS"));
-  const ascend=keys.has("Space");
+  const side=analog.x+Number(keys.has("KeyD"))-Number(keys.has("KeyA"));
+  const forward=-analog.y+Number(keys.has("KeyW"))-Number(keys.has("KeyS"));
+  const ascend=isHeld("Space") || keys.has("Space");
+  const diveHeld=!deck && !ascend && isHeld("dive");
   const diving=!deck && !ascend && (forward!==0 || side!==0) && camera.pitch<(wet?0:-.3);
   const f=World.direction(camera.yaw,wet || diving ? camera.pitch : 0);
-  const fast=keys.has("ShiftLeft")||keys.has("ShiftRight");
+  const fast=Math.hypot(analog.x,analog.y)>.95 || keys.has("ShiftLeft")||keys.has("ShiftRight");
   const speed=(wet?value("fins"):deck?3.3:3.0)*(fast?1.47:1);
   const moveX=f[0]*forward+Math.cos(camera.yaw)*side;
   const moveZ=f[2]*forward+Math.sin(camera.yaw)*side;
   const swimY=f[1]*forward;
-  const moveY=deck ? 0 : ascend ? Math.max(0,swimY)+.95 : diving ? f[1] : swimY;
+  const moveY=deck ? 0 : diveHeld ? -.95 : ascend ? Math.max(0,swimY)+.95 : diving ? f[1]*Math.min(1,Math.hypot(side,forward)) : swimY;
   const scale=speed/Math.max(1,Math.hypot(moveX,moveY,moveZ)), accel=1-Math.exp(-dt*(wet?3.25:7.5));
   velocity.x+=(moveX*scale-velocity.x)*accel;
   velocity.z+=(moveZ*scale-velocity.z)*accel;
-  const vertical=deck ? (2.22-camera.y)*8 : moveY*scale+(!wet && !ascend && !diving?(.24-camera.y)*4:0);
+  const vertical=deck ? (2.22-camera.y)*8 : moveY*scale+(!wet && !ascend && !diving && !diveHeld?(.24-camera.y)*4:0);
   velocity.y+=(vertical-velocity.y)*accel;
   const x=World.cap(camera.x+velocity.x*dt,-69,69);
   if (!collide(x,camera.y,camera.z)) camera.x=x;
@@ -819,8 +914,12 @@ function display() {
   const hint=target?.action ? "Interact" : (target ? `Collect · ${dollars(Goods[target.type][1])} · ${Goods[target.type][2]} kg` : "");
   if (prompt.dataset.label!==label) {
     prompt.dataset.label=label;
-    if (target?.type===BARREL) prompt.innerHTML=`<kbd>E</kbd> Scrap barrel<small>$200 salvage · 5 kg</small>`;
-    else prompt.innerHTML=target?.action==="climb" ? `<kbd>E</kbd> ${label}` : (label?`${label}<small><kbd>E</kbd> ${hint}</small>`:"");
+    const action=!target ? "Use" : target.action==="climb" ? "Climb" : target.action ? "Use" : "Collect";
+    interactButton.textContent=action;
+    interactButton.disabled=!target;
+    const key=touchLayout.matches?action:"E";
+    if (target?.type===BARREL) prompt.innerHTML=`<kbd>${key}</kbd> Scrap barrel<small>$200 salvage · 5 kg</small>`;
+    else prompt.innerHTML=target?.action==="climb" ? `<kbd>${key}</kbd> ${label}` : (label?`${label}<small><kbd>${key}</kbd> ${hint}</small>`:"");
   }
   const shark=world.shark, danger=get("danger"), time=performance.now()/1000;
   danger.hidden=!(shark.alert && camera.y<-.15);
